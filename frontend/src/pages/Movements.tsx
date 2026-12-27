@@ -1,45 +1,27 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, errorText, SIZES, type Movement, type MovementLine, type MovementType, type Product } from '../api'
-import { Field, LowStock, matches, Message, Swatch } from '../ui'
+import { api, errorText, SIZES, type MovementLine, type MovementType, type Product } from '../api'
+import History from '../History'
+import { Field, LowStock, matches, Message, Swatch, today } from '../ui'
 
 const TYPES: { type: MovementType; label: string }[] = [
   { type: 'sold', label: 'Vendidas' },
   { type: 'received', label: 'Recibidas' },
   { type: 'discarded', label: 'Descartadas' },
 ]
-const TYPE_LABEL = { sold: 'Venta', received: 'Recepción', discarded: 'Descarte', initial: 'Stock inicial' }
-
-function today() {
-  const d = new Date()
-  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
-}
-
 export default function Movements() {
   const [products, setProducts] = useState<Product[] | null>(null)
-  const [history, setHistory] = useState<Movement[] | null>(null)
   const [date, setDate] = useState(today)
   const [note, setNote] = useState('')
   const [query, setQuery] = useState('')
   const [amounts, setAmounts] = useState<Record<string, string>>({})
-  const [reload, setReload] = useState(0)
+  const [saved, setSaved] = useState<{ date: string } | null>(null)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
     api.products().then(setProducts, (e) => setError(errorText(e)))
-  }, [reload])
-
-  useEffect(() => {
-    if (!date) return
-    let current = true // ignore a slow answer for a date no longer selected
-    setHistory(null)
-    api.movements(date).then(
-      (rows) => current && setHistory(rows),
-      (e) => current && setError(errorText(e)),
-    )
-    return () => { current = false }
-  }, [date, reload])
+  }, [saved])
 
   const key = (id: number, size: string, type: string) => `${id}|${size}|${type}`
   const lines: MovementLine[] = (products ?? []).flatMap((p) =>
@@ -61,7 +43,7 @@ export default function Movements() {
       setAmounts({})
       setNote('')
       setSuccess('Movimientos guardados. El stock está actualizado.')
-      setReload((n) => n + 1)
+      setSaved({ date })
     } catch (e) {
       setError(errorText(e))
     }
@@ -70,7 +52,7 @@ export default function Movements() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Movimientos del día</h1>
+      <h1 className="text-3xl text-brand-dark">Movimientos del día</h1>
       <p className="mt-1 mb-6 text-muted">Anota las unidades vendidas, recibidas y descartadas por talla.</p>
 
       <form onSubmit={submit}>
@@ -127,28 +109,7 @@ export default function Movements() {
         </div>
       </form>
 
-      <h2 className="mt-8 mb-3 text-lg font-semibold">Historial de la fecha elegida</h2>
-      {history?.length === 0 && <p className="text-muted">No hay movimientos en esta fecha.</p>}
-      {history && history.length > 0 && (
-        <div className="panel overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-line text-muted">
-              <tr>{['Movimiento', 'Producto', 'Talla', 'Unidades', 'Nota'].map((h) => <th key={h} className="px-4 py-3 font-medium">{h}</th>)}</tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {history.map((m) => (
-                <tr key={m.id}>
-                  <td className="px-4 py-3">{TYPE_LABEL[m.type]}</td>
-                  <td className="px-4 py-3">{m.product_name}, {m.color}</td>
-                  <td className="px-4 py-3">{m.size}</td>
-                  <td className="px-4 py-3 tabular-nums">{m.type === 'sold' || m.type === 'discarded' ? '−' : '+'}{m.quantity}</td>
-                  <td className="px-4 py-3">{m.note}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <History saved={saved} />
     </>
   )
 }

@@ -1,12 +1,16 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-page: #f3f5f4;
-  --color-ink: #1c2b2a;
-  --color-muted: #5a6b69;
-  --color-line: #d5dddb;
-  --color-brand: #17594f;
-  --color-brand-dark: #0f4239;
+  --font-display: 'Marcellus', Georgia, serif;
+  --color-page: #eef6fc;
+  --color-ink: #251a3a;
+  --color-muted: #5f5476;
+  --color-line: #cfe5f5;
+  --color-field: #7f8fb3;
+  --color-sky: #cfe5f5;
+  --color-brand: #6b3fa0;
+  --color-brand-dark: #3b2168;
+  --color-gold: #d4a537;
   --color-alert: #a3360f;
   --color-alert-soft: #fdebe3;
 }
@@ -15,26 +19,32 @@
   body {
     @apply bg-page text-ink antialiased;
   }
+  h1 {
+    @apply font-display;
+  }
   button {
     @apply cursor-pointer disabled:cursor-not-allowed disabled:opacity-50;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-brand;
   }
+  .on-dark :focus-visible {
+    @apply outline-gold;
+  }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center rounded-md border border-line bg-white px-4 py-2 text-sm font-medium hover:border-brand;
+    @apply inline-flex items-center justify-center rounded-md border border-field bg-white px-4 py-2 text-sm font-medium hover:border-brand hover:bg-sky/50;
   }
   .btn-primary {
     @apply border-brand bg-brand text-white hover:bg-brand-dark;
   }
   .btn-danger {
-    @apply border-alert bg-alert text-white hover:border-alert hover:opacity-90;
+    @apply border-alert bg-alert text-white hover:border-alert hover:bg-alert hover:opacity-90;
   }
   .input {
-    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-base sm:text-sm;
+    @apply w-full rounded-md border border-field bg-white px-3 py-2 text-base sm:text-sm;
   }
   .panel {
     @apply rounded-lg border border-line bg-white;

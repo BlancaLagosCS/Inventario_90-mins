@@ -43,7 +43,7 @@ export default function ProductForm() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-6 text-2xl font-semibold">{id ? 'Editar producto' : 'Nuevo producto'}</h1>
+      <h1 className="mb-6 text-3xl text-brand-dark">{id ? 'Editar producto' : 'Nuevo producto'}</h1>
       {error && <div className="mb-6"><Message>{error}</Message></div>}
       {id && !product && !error && <p className="text-muted">Cargando producto…</p>}
       {(!id || product) && (
@@ -59,7 +59,7 @@ export default function ProductForm() {
             </datalist>
             <Field label="Precio"><input name="price" type="number" min="0" max="1000000000" step="0.01" required className="input" defaultValue={product?.price} /></Field>
             <Field label="Nombre del color"><input name="color" required maxLength={60} pattern=".*\S.*" className="input" defaultValue={product?.color} /></Field>
-            <Field label="Muestra del color"><input name="color_hex" type="color" className="input h-10 p-1" defaultValue={product?.color_hex ?? '#17594f'} /></Field>
+            <Field label="Muestra del color"><input name="color_hex" type="color" className="input h-10 p-1" defaultValue={product?.color_hex ?? '#6b3fa0'} /></Field>
           </div>
           {id ? (
             <p className="text-sm text-muted">

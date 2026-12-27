@@ -45,9 +45,20 @@ export function Field({ label, children }: { label: string; children: ReactNode 
   )
 }
 
-/** Case- and accent-insensitive search over a product's visible text. */
-export function matches(product: Product, query: string) {
-  const clean = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
-  const text = clean(`${product.name} ${product.color} ${product.category} ${product.description}`)
-  return clean(query).split(/\s+/).every((word) => text.includes(word))
+/** Lowercase, without accents. */
+export const normalize = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+/** True when every word of the query appears in the text, ignoring case and accents. */
+export function includesWords(text: string, query: string) {
+  const clean = normalize(text)
+  return normalize(query).split(/\s+/).every((word) => clean.includes(word))
+}
+
+export const matches = (product: Product, query: string) =>
+  includesWords(`${product.name} ${product.color} ${product.category} ${product.description}`, query)
+
+/** Today's local date as YYYY-MM-DD. */
+export function today() {
+  const d = new Date()
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
 }

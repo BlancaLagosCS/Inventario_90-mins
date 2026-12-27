@@ -100,8 +100,15 @@ def delete_product(product_id: int, db: DB) -> None:
 
 
 @router.get("/movements")
-def list_movements(date: dt.date, db: DB) -> list[schemas.MovementOut]:
-    query = select(Movement).where(Movement.date == date).order_by(Movement.id.desc())
+def list_movements(start: dt.date, end: dt.date, db: DB) -> list[schemas.MovementOut]:
+    """Movements between two dates, both included, newest first."""
+    if start > end:
+        raise HTTPException(422, "La fecha inicial no puede ser posterior a la final.")
+    query = (
+        select(Movement)
+        .where(Movement.date.between(start, end))
+        .order_by(Movement.date.desc(), Movement.id.desc())
+    )
     return [
         schemas.MovementOut(
             id=m.id,

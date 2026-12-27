@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, errorText, type Product } from '../api'
+import Garment from '../Garment'
+import RestockList from '../RestockList'
 import { LowStock, matches, Message, Swatch } from '../ui'
 
 type View = 'list' | 'grid'
@@ -10,7 +12,7 @@ function Sizes({ product }: { product: Product }) {
   return (
     <ul className="grid grid-cols-4 gap-1 text-center tabular-nums" aria-label="Unidades por talla">
       {product.sizes.map((s) => (
-        <li key={s.size} className={`rounded px-2 py-1 ${s.low ? 'bg-alert-soft text-alert' : 'bg-page'}`}>
+        <li key={s.size} className={`rounded px-2 py-1 ${s.low ? 'bg-alert-soft text-alert' : 'bg-sky/50'}`}>
           <span className="block text-xs">{s.size}</span>
           <span className="font-semibold">{s.quantity}</span>
         </li>
@@ -93,7 +95,7 @@ export default function Catalog() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold">Productos</h1>
+        <h1 className="text-3xl text-brand-dark">Productos</h1>
         <Link to="/products/new" className="btn btn-primary">Nuevo producto</Link>
       </div>
 
@@ -103,9 +105,9 @@ export default function Catalog() {
           <input type="checkbox" className="size-4 accent-brand" checked={lowOnly} onChange={(e) => setLowOnly(e.target.checked)} />
           Solo poco stock
         </label>
-        <div className="flex overflow-hidden rounded-md border border-line bg-white sm:ml-auto" role="group" aria-label="Vista">
+        <div className="flex gap-1 rounded-md border border-line bg-white p-1 sm:ml-auto" role="group" aria-label="Vista">
           {(['list', 'grid'] as const).map((option) => (
-            <button key={option} aria-pressed={view === option} onClick={() => changeView(option)} className={`px-4 py-2 text-sm font-medium -outline-offset-2 ${view === option ? 'bg-ink text-white' : 'hover:bg-page'}`}>
+            <button key={option} aria-pressed={view === option} onClick={() => changeView(option)} className={`rounded px-4 py-1.5 text-sm font-medium ${view === option ? 'bg-brand text-white ring-2 ring-gold' : 'hover:bg-sky/50'}`}>
               {option === 'list' ? 'Lista' : 'Cuadrícula'}
             </button>
           ))}
@@ -114,39 +116,46 @@ export default function Catalog() {
 
       {error && <div className="mb-6"><Message>{error}</Message></div>}
       {!products && !error && <p className="text-muted">Cargando productos…</p>}
-      {products && visible.length === 0 && (
-        <p className="panel p-8 text-center text-muted">
-          {products.length === 0 ? 'Aún no hay productos. Crea el primero con «Nuevo producto».' : 'Ningún producto coincide con la búsqueda.'}
-        </p>
-      )}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        {products && <RestockList products={products} />}
+        {products && visible.length === 0 && (
+          <p className="panel p-8 text-center text-muted">
+            {products.length === 0 ? 'Aún no hay productos. Crea el primero con «Nuevo producto».' : 'Ningún producto coincide con la búsqueda.'}
+          </p>
+        )}
 
-      {visible.length > 0 && view === 'list' && (
-        <ul className="panel divide-y divide-line">
-          {visible.map((p) => (
-            <li key={p.id} className="grid items-center gap-4 p-4 md:grid-cols-[1fr_11rem_13rem_auto] md:gap-6">
-              <Details product={p} />
-              <div className="empty:hidden md:empty:block"><LowStock product={p} /></div>
-              <Stock product={p} />
-              <Actions product={p} onDelete={askDelete} />
-            </li>
-          ))}
-        </ul>
-      )}
-      {visible.length > 0 && view === 'grid' && (
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {visible.map((p) => (
-            <li key={p.id} className="panel flex flex-col overflow-hidden">
-              <div className="h-16 border-b border-line" style={{ background: p.color_hex }} aria-hidden="true" />
-              <div className="flex flex-1 flex-col gap-4 p-4">
-                <Details product={p} />
-                <div className="mt-auto empty:hidden"><LowStock product={p} /></div>
+        {visible.length > 0 && view === 'list' && (
+          <ul className="panel divide-y divide-line">
+            {visible.map((p) => (
+              <li key={p.id} className="grid items-center gap-4 p-4 md:grid-cols-[1fr_13rem_auto] md:gap-6">
+                <div className="space-y-3">
+                  <Details product={p} />
+                  <LowStock product={p} />
+                </div>
                 <Stock product={p} />
                 <Actions product={p} onDelete={askDelete} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {visible.length > 0 && view === 'grid' && (
+          <ul className="grid gap-5 sm:grid-cols-2">
+            {visible.map((p) => (
+              <li key={p.id} className="panel flex flex-col overflow-hidden transition-shadow hover:shadow-lg hover:shadow-brand/20">
+                <div className="flex h-48 justify-center border-b border-line bg-sky/50 p-4"><Garment category={p.category} color={p.color_hex} /></div>
+                <div className="flex flex-1 flex-col gap-4 p-4">
+                  <Details product={p} />
+                  <div className="mt-auto space-y-4">
+                    <LowStock product={p} />
+                    <Stock product={p} />
+                    <Actions product={p} onDelete={askDelete} />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <dialog ref={dialog} aria-labelledby="delete-title" className="panel m-auto max-w-sm p-6 backdrop:bg-ink/50">
         <h2 id="delete-title" className="text-lg font-semibold">¿Eliminar este producto?</h2>

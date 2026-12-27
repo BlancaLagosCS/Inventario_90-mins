@@ -76,7 +76,7 @@ def test_crud(client):
     assert client.delete(f"/api/products/{pid}").status_code == 204
     assert client.get("/api/products").json() == []
     assert client.get(f"/api/products/{pid}").status_code == 404
-    assert len(client.get("/api/movements", params={"date": TODAY}).json()) == 4
+    assert len(client.get("/api/movements", params={"start": TODAY, "end": TODAY}).json()) == 4
 
 
 @pytest.mark.parametrize("quantity, low", [(0, True), (4, True), (5, False)])
@@ -97,7 +97,7 @@ def test_overselling_rejects_whole_batch(client):
     pid = create(client)
     assert move(client, (pid, "S", "sold", 2), (pid, "M", "sold", 11)).status_code == 409
     assert stock(client, pid)["S"] == 10
-    history = client.get("/api/movements", params={"date": TODAY}).json()
+    history = client.get("/api/movements", params={"start": TODAY, "end": TODAY}).json()
     assert {m["type"] for m in history} == {"initial"}
 
 
@@ -177,3 +177,18 @@ def test_changing_password_closes_sessions(client):
     assert client.get("/api/products").status_code == 401
     assert login(client).status_code == 401
     assert login(client, password="clave-nueva").status_code == 200
+
+
+def test_history_range_includes_both_ends(client):
+    pid = create(client)
+    days = [(dt.date.today() - dt.timedelta(days=n)).isoformat() for n in range(5)]
+    for day in days[1:]:
+        assert move(client, (pid, "S", "sold", 1), date=day).status_code == 201
+
+    def dates(start, end):
+        response = client.get("/api/movements", params={"start": start, "end": end})
+        return [m["date"] for m in response.json()]
+
+    assert dates(days[3], days[1]) == [days[1], days[2], days[3]]
+    assert dates(days[4], days[4]) == [days[4]]
+    assert client.get("/api/movements", params={"start": days[1], "end": days[3]}).status_code == 422

@@ -12,6 +12,7 @@ Requiere Python 3.13 y Node.js. Desde la carpeta del proyecto:
 cd backend
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m app.create_admin   # pide el usuario y la clave
 .venv\Scripts\python -m app.seed   # opcional: productos de ejemplo
 cd ..\frontend
 npm install
@@ -35,6 +36,14 @@ npm run dev
 
 Abre http://localhost:5173. La documentación de la API está en http://localhost:8000/docs.
 
+## Acceso
+
+- Todo el sitio requiere iniciar sesión. La sesión dura 12 horas.
+- Tras 5 intentos fallidos, el acceso se bloquea durante 1 minuto.
+- Para cambiar la clave, ejecuta `app.create_admin` otra vez con el mismo usuario. Esto cierra sus sesiones abiertas.
+- La clave no se guarda en el código; en la base de datos solo queda un hash.
+- Si publicas el sitio con HTTPS, define `COOKIE_SECURE=1` y usa una clave más fuerte.
+
 ## Reglas de stock
 
 - Cada color es un producto con stock propio para S, M, L y XL.
@@ -44,6 +53,10 @@ Abre http://localhost:5173. La documentación de la API está en http://localhos
 - Los productos eliminados se ocultan, pero conservan su historial.
 
 Los datos se guardan en `backend/inventario.db`. Git ignora ese archivo: haz una copia si quieres respaldarlo.
+
+## Ilustraciones
+
+En la cuadrícula, cada producto muestra un dibujo según su categoría (camisas, poleras, pantalones, vestidos, abrigos o faldas) con su propio color. Las demás categorías muestran una percha. Los dibujos están en `frontend/src/Garment.tsx`.
 
 ## Pruebas
 

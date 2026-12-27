@@ -34,6 +34,9 @@ export interface Movement extends Omit<MovementLine, 'type'> {
   note: string
 }
 
+/** Fired when the server says the session is no longer valid. */
+export const SESSION_ENDED = 'session-ended'
+
 async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let response: Response
   try {
@@ -46,6 +49,7 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
     throw new Error('No se pudo conectar con el servidor.')
   }
   if (!response.ok) {
+    if (response.status === 401 && path !== '/login') window.dispatchEvent(new Event(SESSION_ENDED))
     const detail = (await response.json().catch(() => null))?.detail
     if (typeof detail === 'string') throw new Error(detail)
     throw new Error(
@@ -58,13 +62,17 @@ async function request<T>(path: string, method = 'GET', body?: unknown): Promise
 }
 
 export const api = {
+  session: () => request<{ username: string | null }>('/session'),
+  login: (username: string, password: string) =>
+    request<{ username: string | null }>('/login', 'POST', { username, password }),
+  logout: () => request<void>('/logout', 'POST'),
   products: () => request<Product[]>('/products'),
   product: (id: string) => request<Product>(`/products/${id}`),
   createProduct: (data: ProductData & { initial_stock: Record<string, number> }) =>
     request<Product>('/products', 'POST', data),
   updateProduct: (id: string, data: ProductData) => request<Product>(`/products/${id}`, 'PUT', data),
   deleteProduct: (id: number) => request<void>(`/products/${id}`, 'DELETE'),
-  movements: (date: string) => request<Movement[]>(`/movements?date=${date}`),
+  movements: (start: string, end: string) => request<Movement[]>(`/movements?start=${start}&end=${end}`),
   saveMovements: (data: { date: string; note: string; lines: MovementLine[] }) =>
     request<{ created: number }>('/movements', 'POST', data),
 }

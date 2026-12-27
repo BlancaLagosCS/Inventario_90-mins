@@ -54,6 +54,15 @@ Abre http://localhost:5173. La documentación de la API está en http://localhos
 
 Los datos se guardan en `backend/inventario.db`. Git ignora ese archivo: haz una copia si quieres respaldarlo.
 
+## Panel
+
+- Ingresos y valor de los descartes usan el precio que tenía el producto al registrar el movimiento. Los movimientos anteriores a esta función usan el precio que tenía el producto al actualizar la base de datos.
+- La ganancia es el precio de venta menos el costo de compra. No incluye arriendo, sueldos ni impuestos.
+- Cada producto tiene un solo costo actual y cada venta o descarte guarda el costo de ese momento. Al ingresar por primera vez el costo de un producto, también se aplica a sus ventas y descartes anteriores.
+- Los productos sin costo quedan fuera de la ganancia y el panel indica cuántos son.
+- «Próximos a agotarse» usa las ventas de los últimos 30 días y necesita al menos una semana de historial.
+- La base de datos se actualiza sola al iniciar el backend. Haz una copia de `inventario.db` antes de instalar una versión nueva.
+
 ## Ilustraciones
 
 En la cuadrícula, cada producto muestra un dibujo según su categoría (camisas, poleras, pantalones, vestidos, abrigos o faldas) con su propio color. Las demás categorías muestran una percha. Los dibujos están en `frontend/src/Garment.tsx`.

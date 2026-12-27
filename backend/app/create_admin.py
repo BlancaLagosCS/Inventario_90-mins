@@ -3,7 +3,7 @@
 from getpass import getpass
 
 from .auth import set_admin
-from .database import Base, SessionLocal, engine
+from .database import SessionLocal, init_db
 
 
 def main() -> None:
@@ -15,7 +15,7 @@ def main() -> None:
         raise SystemExit("La clave debe tener entre 8 y 200 caracteres.")
     if getpass("Repite la clave: ") != password:
         raise SystemExit("Las claves no coinciden.")
-    Base.metadata.create_all(engine)
+    init_db()
     with SessionLocal() as db:
         set_admin(db, username, password)
     print(f"Usuario {username} guardado.")

@@ -57,8 +57,20 @@ export function includesWords(text: string, query: string) {
 export const matches = (product: Product, query: string) =>
   includesWords(`${product.name} ${product.color} ${product.category} ${product.description}`, query)
 
-/** Today's local date as YYYY-MM-DD. */
-export function today() {
+export const number = (value: number) => value.toLocaleString('es-CL')
+export const money = (value: number) =>
+  `${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('es-CL', { maximumFractionDigits: 2 })}`
+export const percent = (part: number, whole: number) =>
+  `${((part / whole) * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 }).replace('-', '−')}%`
+
+/** YYYY-MM-DD to DD-MM-YYYY. */
+export const showDate = (iso: string) => iso.split('-').reverse().join('-')
+
+export const today = () => daysAgo(0)
+
+/** Local date as YYYY-MM-DD. */
+export function daysAgo(days: number) {
   const d = new Date()
+  d.setDate(d.getDate() - days)
   return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
 }

@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 Size = Literal["S", "M", "L", "XL"]
 MovementType = Literal["sold", "received", "discarded"]
+Money = Annotated[float, Field(ge=0, le=1_000_000_000, allow_inf_nan=False)]
 Quantity = Annotated[int, Field(ge=0, le=1_000_000)]
 
 
@@ -24,7 +25,8 @@ class ProductUpdate(BaseModel):
     category: text(60, 1)
     color: text(60, 1)
     color_hex: Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
-    price: Annotated[float, Field(ge=0, le=1_000_000_000, allow_inf_nan=False)]
+    price: Money
+    cost: Money | None = None
 
 
 class ProductCreate(ProductUpdate):
@@ -45,6 +47,7 @@ class ProductOut(BaseModel):
     color: str
     color_hex: str
     price: float
+    cost: float | None
     sizes: list[SizeOut]
     total: int
     low_stock: bool
@@ -82,3 +85,62 @@ class Credentials(BaseModel):
 
 class SessionOut(BaseModel):
     username: str | None
+
+
+class SalesFigures(BaseModel):
+    """Profit and costs cover only the units whose cost is known; None if there are none."""
+
+    sold: int
+    income: float
+    profit: float | None
+    costed_income: float  # income from the units counted in the profit
+    discarded: int
+    discarded_cost: float | None
+
+
+class PeriodTotals(SalesFigures):
+    sold_without_cost: int  # products left out of the profit, fully or partly
+    discarded_without_cost: int
+
+
+class ProductStats(SalesFigures):
+    id: int
+    name: str
+    color: str
+    color_hex: str
+    active: bool
+    price: float
+    cost: float | None
+    stock: int
+    last_sale: dt.date | None
+
+
+class ForecastRow(BaseModel):
+    product_id: int
+    name: str
+    color: str
+    color_hex: str
+    size: Size
+    stock: int
+    sold: int
+    days_left: int
+
+
+class DashboardOut(BaseModel):
+    current: PeriodTotals
+    previous: PeriodTotals | None  # None unless the history covers all of it
+    stock_units: int
+    stock_value: float  # at sale price
+    stock_cost: float | None
+    stock_without_cost: int  # products
+    products: list[ProductStats]
+    sold_by_size: dict[Size, int]
+    forecast: list[ForecastRow]
+
+
+class DayOut(BaseModel):
+    date: dt.date
+    sold: int
+    received: int
+    discarded: int
+    stock: int

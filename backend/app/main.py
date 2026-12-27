@@ -6,8 +6,8 @@ from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from . import auth, schemas
-from .database import Base, engine, get_db
+from . import auth, dashboard, schemas
+from .database import get_db, init_db
 from .models import SIZES, Movement, Product, ProductSize
 
 LOW_STOCK_THRESHOLD = 5  # a size with fewer units than this triggers the alert
@@ -15,7 +15,7 @@ LOW_STOCK_THRESHOLD = 5  # a size with fewer units than this triggers the alert
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(engine)
+    init_db()
     yield
 
 
@@ -38,6 +38,7 @@ def product_out(product: Product) -> schemas.ProductOut:
         color=product.color,
         color_hex=product.color_hex,
         price=product.price,
+        cost=product.cost,
         sizes=sizes,
         total=sum(s.quantity for s in sizes),
         low_stock=any(s.low for s in sizes),
@@ -87,6 +88,17 @@ def create_product(data: schemas.ProductCreate, db: DB) -> schemas.ProductOut:
 @router.put("/products/{product_id}")
 def update_product(product_id: int, data: schemas.ProductUpdate, db: DB) -> schemas.ProductOut:
     product = get_active_product(db, product_id)
+    if product.cost is None and data.cost is not None:
+        # Sales and discards recorded before the cost was known take this one.
+        db.execute(
+            update(Movement)
+            .where(
+                Movement.product_size_id.in_([s.id for s in product.sizes]),
+                Movement.type.in_(["sold", "discarded"]),
+                Movement.unit_cost.is_(None),
+            )
+            .values(unit_cost=data.cost)
+        )
     for field, value in data.model_dump().items():
         setattr(product, field, value)
     db.commit()
@@ -157,6 +169,8 @@ def create_movements(batch: schemas.MovementBatch, db: DB) -> dict[str, int]:
                 quantity=line.quantity,
                 date=batch.date,
                 note=batch.note,
+                unit_price=None if line.type == "received" else product.price,
+                unit_cost=None if line.type == "received" else product.cost,
             )
         )
     db.commit()
@@ -165,3 +179,4 @@ def create_movements(batch: schemas.MovementBatch, db: DB) -> dict[str, int]:
 
 app.include_router(auth.router)
 app.include_router(router)
+app.include_router(dashboard.router)

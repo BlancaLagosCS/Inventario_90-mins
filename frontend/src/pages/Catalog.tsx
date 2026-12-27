@@ -3,10 +3,9 @@ import { Link } from 'react-router-dom'
 import { api, errorText, type Product } from '../api'
 import Garment from '../Garment'
 import RestockList from '../RestockList'
-import { LowStock, matches, Message, Swatch } from '../ui'
+import { LowStock, matches, Message, money, Swatch } from '../ui'
 
 type View = 'list' | 'grid'
-const money = (value: number) => `$${value.toLocaleString('es-CL', { maximumFractionDigits: 2 })}`
 
 function Sizes({ product }: { product: Product }) {
   return (
@@ -26,8 +25,9 @@ function Details({ product }: { product: Product }) {
     <div className="min-w-0">
       <h2 className="font-semibold">{product.name}</h2>
       <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted">
-        <Swatch hex={product.color_hex} /> {product.color}, {product.category}, {money(product.price)}
+        <Swatch hex={product.color_hex} /> {product.color}, {product.category}
       </p>
+      <p className="mt-0.5 text-sm text-muted">Precio {money(product.price)}, {product.cost === null ? 'sin costo' : `costo ${money(product.cost)}`}</p>
       <p className="mt-2 text-sm wrap-anywhere">{product.description || 'Sin descripción'}</p>
     </div>
   )

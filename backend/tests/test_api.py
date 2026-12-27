@@ -133,7 +133,7 @@ def test_every_inventory_route_needs_login(anonymous):
             url = path.replace("{product_id}", "1")
             assert anonymous.request(method, url).status_code == 401, (method, path)
             checked += 1
-    assert checked == 7
+    assert checked == 9
 
 
 def test_login_and_logout(anonymous):

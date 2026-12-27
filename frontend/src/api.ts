@@ -9,6 +9,7 @@ export interface ProductData {
   color: string
   color_hex: string
   price: number
+  cost: number | null
 }
 
 export interface Product extends ProductData {
@@ -32,6 +33,54 @@ export interface Movement extends Omit<MovementLine, 'type'> {
   color: string
   date: string
   note: string
+}
+
+/** Profit and costs cover only the units whose cost is known; null if there are none. */
+interface SalesFigures {
+  sold: number
+  income: number
+  profit: number | null
+  costed_income: number
+  discarded: number
+  discarded_cost: number | null
+}
+
+/** The counts are products left out because their cost is unknown. */
+export interface PeriodTotals extends SalesFigures {
+  sold_without_cost: number
+  discarded_without_cost: number
+}
+
+export interface ProductStats extends SalesFigures {
+  id: number
+  name: string
+  color: string
+  color_hex: string
+  active: boolean
+  price: number
+  cost: number | null
+  stock: number
+  last_sale: string | null
+}
+
+export interface DashboardData {
+  current: PeriodTotals
+  previous: PeriodTotals | null
+  stock_units: number
+  stock_value: number
+  stock_cost: number | null
+  stock_without_cost: number
+  products: ProductStats[]
+  sold_by_size: Record<Size, number>
+  forecast: { product_id: number; name: string; color: string; color_hex: string; size: Size; stock: number; sold: number; days_left: number }[]
+}
+
+export interface Day {
+  date: string
+  sold: number
+  received: number
+  discarded: number
+  stock: number
 }
 
 /** Fired when the server says the session is no longer valid. */
@@ -73,6 +122,9 @@ export const api = {
   updateProduct: (id: string, data: ProductData) => request<Product>(`/products/${id}`, 'PUT', data),
   deleteProduct: (id: number) => request<void>(`/products/${id}`, 'DELETE'),
   movements: (start: string, end: string) => request<Movement[]>(`/movements?start=${start}&end=${end}`),
+  dashboard: (start: string, end: string) => request<DashboardData>(`/dashboard?start=${start}&end=${end}`),
+  daily: (start: string, end: string, productId: string) =>
+    request<Day[]>(`/dashboard/daily?start=${start}&end=${end}${productId && `&product_id=${productId}`}`),
   saveMovements: (data: { date: string; note: string; lines: MovementLine[] }) =>
     request<{ created: number }>('/movements', 'POST', data),
 }

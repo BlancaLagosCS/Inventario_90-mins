@@ -1,7 +1,31 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, errorText, SIZES, type Product } from '../api'
-import { Field, Message } from '../ui'
+import { Field, Message, money, percent } from '../ui'
+
+function Pricing({ product }: { product: Product | null }) {
+  const [price, setPrice] = useState(product ? String(product.price) : '')
+  const [cost, setCost] = useState(product?.cost == null ? '' : String(product.cost))
+  const profit = price && cost ? Number(price) - Number(cost) : null
+  const input = { type: 'number', min: 0, max: 1000000000, step: 0.01, className: 'input' }
+
+  return (
+    <div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="Precio de venta"><input {...input} name="price" required value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
+        <Field label="Costo de compra (opcional)"><input {...input} name="cost" value={cost} onChange={(e) => setCost(e.target.value)} /></Field>
+      </div>
+      <p role="status" className={`mt-2 text-sm ${profit !== null && profit < 0 ? 'font-medium text-alert' : 'text-muted'}`}>
+        {profit === null
+          ? 'Agrega el costo por unidad para ver la ganancia.'
+          : profit < 0
+            ? `El costo supera el precio: pierdes ${money(-profit)} por unidad.`
+            : `Ganancia por unidad: ${money(profit)}${Number(price) > 0 ? ` (${percent(profit, Number(price))})` : ''}`}
+      </p>
+      {product?.cost === null && cost && <p className="mt-1 text-sm text-muted">Este costo también se aplicará a las ventas y descartes ya registrados de este producto.</p>}
+    </div>
+  )
+}
 
 export default function ProductForm() {
   const { id } = useParams()
@@ -25,6 +49,7 @@ export default function ProductForm() {
       color: value('color'),
       color_hex: value('color_hex'),
       price: Number(value('price')),
+      cost: value('cost') ? Number(value('cost')) : null,
     }
     setSaving(true)
     setError('')
@@ -50,14 +75,14 @@ export default function ProductForm() {
         <form onSubmit={submit} className="panel space-y-5 p-6">
           <Field label="Nombre"><input name="name" required maxLength={120} pattern=".*\S.*" className="input" defaultValue={product?.name} /></Field>
           <Field label="Descripción"><textarea name="description" rows={3} maxLength={1000} className="input" defaultValue={product?.description} /></Field>
+          <Field label="Categoría">
+            <input name="category" required maxLength={60} pattern=".*\S.*" list="categories" className="input" defaultValue={product?.category} />
+          </Field>
+          <datalist id="categories">
+            {['Abrigos', 'Accesorios', 'Camisas', 'Faldas', 'Pantalones', 'Poleras', 'Vestidos'].map((c) => <option key={c} value={c} />)}
+          </datalist>
+          <Pricing product={product} />
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Categoría">
-              <input name="category" required maxLength={60} pattern=".*\S.*" list="categories" className="input" defaultValue={product?.category} />
-            </Field>
-            <datalist id="categories">
-              {['Abrigos', 'Accesorios', 'Camisas', 'Faldas', 'Pantalones', 'Poleras', 'Vestidos'].map((c) => <option key={c} value={c} />)}
-            </datalist>
-            <Field label="Precio"><input name="price" type="number" min="0" max="1000000000" step="0.01" required className="input" defaultValue={product?.price} /></Field>
             <Field label="Nombre del color"><input name="color" required maxLength={60} pattern=".*\S.*" className="input" defaultValue={product?.color} /></Field>
             <Field label="Muestra del color"><input name="color_hex" type="color" className="input h-10 p-1" defaultValue={product?.color_hex ?? '#6b3fa0'} /></Field>
           </div>

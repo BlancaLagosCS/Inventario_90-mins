@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, errorText, SIZES, type Movement } from './api'
-import { Field, includesWords, Message, today } from './ui'
+import { Field, includesWords, Message, showDate, today } from './ui'
 
 const TYPE_LABEL = { sold: 'Venta', received: 'Recepción', discarded: 'Descarte', initial: 'Stock inicial' }
-const showDate = (iso: string) => iso.split('-').reverse().join('-')
 
 /** `saved` changes after each save; its date tells whether the new rows are in range. */
 export default function History({ saved }: { saved: { date: string } | null }) {

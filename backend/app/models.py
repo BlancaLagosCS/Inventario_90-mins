@@ -20,6 +20,7 @@ class Product(Base):
     color: Mapped[str] = mapped_column(String(60))
     color_hex: Mapped[str] = mapped_column(String(7))
     price: Mapped[float]
+    cost: Mapped[float | None]  # what the store pays per unit; None when unknown
     active: Mapped[bool] = mapped_column(default=True)
 
     sizes: Mapped[list["ProductSize"]] = relationship(
@@ -52,6 +53,9 @@ class Movement(Base):
     quantity: Mapped[int]
     date: Mapped[dt.date] = mapped_column(index=True)
     note: Mapped[str] = mapped_column(String(300), default="")
+    # Price and cost at the time, for sales and discards, so later changes do not alter past figures.
+    unit_price: Mapped[float | None]
+    unit_cost: Mapped[float | None]
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
 
     product_size: Mapped[ProductSize] = relationship(lazy="joined")

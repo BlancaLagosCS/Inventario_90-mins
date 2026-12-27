@@ -58,8 +58,15 @@ export const matches = (product: Product, query: string) =>
   includesWords(`${product.name} ${product.color} ${product.category} ${product.description}`, query)
 
 export const number = (value: number) => value.toLocaleString('es-CL')
-export const money = (value: number) =>
-  `${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('es-CL', { maximumFractionDigits: 2 })}`
+/** Chilean pesos, which have no cents. */
+export function money(value: number) {
+  const pesos = Math.round(value)
+  return `${pesos < 0 ? '−' : ''}$${number(Math.abs(pesos))}`
+}
+
+/** Included in sale prices, not in costs. Also in backend/app/dashboard.py. */
+const IVA = 0.19
+export const withoutIva = (price: number) => price / (1 + IVA)
 export const percent = (part: number, whole: number) =>
   `${((part / whole) * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 }).replace('-', '−')}%`
 

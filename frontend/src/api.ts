@@ -35,12 +35,12 @@ export interface Movement extends Omit<MovementLine, 'type'> {
   note: string
 }
 
-/** Profit and costs cover only the units whose cost is known; null if there are none. */
+/** Income includes IVA; the rest does not. Profit and costs cover only units with a known cost. */
 interface SalesFigures {
   sold: number
   income: number
   profit: number | null
-  costed_income: number
+  net_income: number
   discarded: number
   discarded_cost: number | null
 }

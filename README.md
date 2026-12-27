@@ -57,7 +57,9 @@ Los datos se guardan en `backend/inventario.db`. Git ignora ese archivo: haz una
 ## Panel
 
 - Ingresos y valor de los descartes usan el precio que tenía el producto al registrar el movimiento. Los movimientos anteriores a esta función usan el precio que tenía el producto al actualizar la base de datos.
-- La ganancia es el precio de venta menos el costo de compra. No incluye arriendo, sueldos ni impuestos.
+- Los montos son pesos chilenos (CLP), sin decimales. El precio de venta incluye 19% de IVA y el costo de compra se ingresa sin IVA.
+- La ganancia es el precio de venta sin IVA menos el costo de compra, y el margen se calcula sobre el precio sin IVA. No incluyen arriendo, sueldos ni otros impuestos. Los ingresos sí incluyen IVA.
+- Si cambia la tasa, actualiza `IVA` en `backend/app/dashboard.py` y en `frontend/src/ui.tsx`, y el texto del panel.
 - Cada producto tiene un solo costo actual y cada venta o descarte guarda el costo de ese momento. Al ingresar por primera vez el costo de un producto, también se aplica a sus ventas y descartes anteriores.
 - Los productos sin costo quedan fuera de la ganancia y el panel indica cuántos son.
 - «Próximos a agotarse» usa las ventas de los últimos 30 días y necesita al menos una semana de historial.

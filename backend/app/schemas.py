@@ -5,7 +5,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 Size = Literal["S", "M", "L", "XL"]
 MovementType = Literal["sold", "received", "discarded"]
-Money = Annotated[float, Field(ge=0, le=1_000_000_000, allow_inf_nan=False)]
+# Chilean pesos have no cents, so amounts with decimals are rejected.
+Money = Annotated[int, Field(ge=0, le=1_000_000_000)]
 Quantity = Annotated[int, Field(ge=0, le=1_000_000)]
 
 
@@ -88,12 +89,15 @@ class SessionOut(BaseModel):
 
 
 class SalesFigures(BaseModel):
-    """Profit and costs cover only the units whose cost is known; None if there are none."""
+    """Income includes IVA; profit, net income and costs do not.
+
+    Profit and costs cover only the units whose cost is known; None if there are none.
+    """
 
     sold: int
     income: float
     profit: float | None
-    costed_income: float  # income from the units counted in the profit
+    net_income: float  # income without IVA from the units counted in the profit
     discarded: int
     discarded_cost: float | None
 
@@ -130,7 +134,7 @@ class DashboardOut(BaseModel):
     current: PeriodTotals
     previous: PeriodTotals | None  # None unless the history covers all of it
     stock_units: int
-    stock_value: float  # at sale price
+    stock_value: float  # at sale price, IVA included
     stock_cost: float | None
     stock_without_cost: int  # products
     products: list[ProductStats]

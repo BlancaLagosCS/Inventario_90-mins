@@ -114,7 +114,7 @@ def test_cost_change_keeps_past_profit(client):
     move(client, (pid, "S", "sold", 1))
     data = get(client, day(0), day(0))
     for figures in (data["current"], data["products"][0]):
-        assert (figures["income"], figures["profit"], figures["discarded_cost"]) == (3000, 1500, 400)
+        assert (figures["income"], figures["profit"], figures["discarded_cost"]) == (3000, 1021, 400)  # 3000 / 1.19 - 1500
     assert (data["stock_cost"], data["stock_value"]) == (36 * 700, 36 * 1000)
 
 
@@ -127,7 +127,7 @@ def test_unknown_cost_is_left_out_and_counted(client):
     move(client, (known, "S", "sold", 1))
     data = get(client, day(0), day(0))
     current = data["current"]
-    assert (current["income"], current["profit"], current["costed_income"]) == (4000, 1000, 1000)
+    assert (current["income"], current["profit"], current["net_income"]) == (4000, 840, 840)  # 1000 / 1.19
     assert (current["sold_without_cost"], current["discarded_without_cost"], data["stock_without_cost"]) == (1, 1, 1)
     assert data["stock_cost"] == 0
 
@@ -137,6 +137,12 @@ def test_first_cost_applies_to_earlier_movements_of_that_product_only(client):
     move(client, (pid, "S", "sold", 2), (other, "S", "sold", 1))
     client.put(f"/api/products/{pid}", json=BASE | {"cost": 600})
     data = get(client, day(0), day(0))
-    assert data["current"]["profit"] == 800
-    assert {p["id"]: p["profit"] for p in data["products"]} == {pid: 800, other: None}
+    assert data["current"]["profit"] == 481  # 2000 / 1.19 - 1200
+    assert {p["id"]: p["profit"] for p in data["products"]} == {pid: 481, other: None}
     assert client.put(f"/api/products/{pid}", json=BASE | {"cost": -1}).status_code == 422
+
+
+def test_amounts_are_whole_pesos(client):
+    for field in ("price", "cost"):
+        assert client.post("/api/products", json=BASE | {field: 24.99}).status_code == 422
+        assert client.post("/api/products", json=BASE | {field: 24990}).status_code == 201

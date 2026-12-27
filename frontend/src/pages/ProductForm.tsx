@@ -1,26 +1,27 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, errorText, SIZES, type Product } from '../api'
-import { Field, Message, money, percent } from '../ui'
+import MoneyInput from '../MoneyInput'
+import { Field, Message, money, percent, withoutIva } from '../ui'
 
 function Pricing({ product }: { product: Product | null }) {
-  const [price, setPrice] = useState(product ? String(product.price) : '')
-  const [cost, setCost] = useState(product?.cost == null ? '' : String(product.cost))
-  const profit = price && cost ? Number(price) - Number(cost) : null
-  const input = { type: 'number', min: 0, max: 1000000000, step: 0.01, className: 'input' }
+  const [price, setPrice] = useState(product ? String(Math.round(product.price)) : '')
+  const [cost, setCost] = useState(product?.cost == null ? '' : String(Math.round(product.cost)))
+  const net = withoutIva(Number(price))
+  const profit = price && cost ? net - Number(cost) : null
 
   return (
     <div>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Precio de venta"><input {...input} name="price" required value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
-        <Field label="Costo de compra (opcional)"><input {...input} name="cost" value={cost} onChange={(e) => setCost(e.target.value)} /></Field>
+        <Field label="Precio de venta con IVA (CLP)"><MoneyInput name="price" required value={price} onChange={setPrice} /></Field>
+        <Field label="Costo de compra sin IVA (CLP, opcional)"><MoneyInput name="cost" value={cost} onChange={setCost} /></Field>
       </div>
       <p role="status" className={`mt-2 text-sm ${profit !== null && profit < 0 ? 'font-medium text-alert' : 'text-muted'}`}>
         {profit === null
           ? 'Agrega el costo por unidad para ver la ganancia.'
           : profit < 0
-            ? `El costo supera el precio: pierdes ${money(-profit)} por unidad.`
-            : `Ganancia por unidad: ${money(profit)}${Number(price) > 0 ? ` (${percent(profit, Number(price))})` : ''}`}
+            ? `El costo supera el precio sin IVA (${money(net)}): pierdes ${money(-profit)} por unidad.`
+            : `Ganancia por unidad sin IVA: ${money(profit)}${net > 0 ? ` (margen ${percent(profit, net)})` : ''}`}
       </p>
       {product?.cost === null && cost && <p className="mt-1 text-sm text-muted">Este costo también se aplicará a las ventas y descartes ya registrados de este producto.</p>}
     </div>
@@ -42,14 +43,18 @@ export default function ProductForm() {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     const value = (name: string) => String(form.get(name) ?? '').trim()
+    const pesos = (name: string) => {
+      const digits = value(name).replace(/\D/g, '') // shown as $24.990
+      return digits ? Number(digits) : null
+    }
     const data = {
       name: value('name'),
       description: value('description'),
       category: value('category'),
       color: value('color'),
       color_hex: value('color_hex'),
-      price: Number(value('price')),
-      cost: value('cost') ? Number(value('cost')) : null,
+      price: pesos('price') ?? 0,
+      cost: pesos('cost'),
     }
     setSaving(true)
     setError('')

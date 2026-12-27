@@ -14,6 +14,7 @@ from .auth import require_user
 from .database import get_db
 from .models import SIZES, Movement, Product, ProductSize
 
+IVA = 0.19  # included in sale prices, not in costs; also in frontend/src/ui.tsx
 MAX_DAYS = 366
 FORECAST_DAYS = 30  # the forecast looks at this many recent days
 MIN_HISTORY_DAYS = 7  # and needs at least this much history to be meaningful
@@ -85,13 +86,14 @@ def sold_by_size_id(db: Session, start: dt.date, end: dt.date) -> dict[int, int]
 
 def figures(sold: Sums, discarded: Sums) -> dict:
     """The fields of schemas.SalesFigures."""
+    net_income = sold.costed_income / (1 + IVA)
     return {
         "sold": sold.units,
-        "income": round(sold.income, 2),
-        "profit": round(sold.costed_income - sold.cost, 2) if sold.known else None,
-        "costed_income": round(sold.costed_income, 2),
+        "income": round(sold.income),
+        "profit": round(net_income - sold.cost) if sold.known else None,
+        "net_income": round(net_income),
         "discarded": discarded.units,
-        "discarded_cost": round(discarded.cost, 2) if discarded.known else None,
+        "discarded_cost": round(discarded.cost) if discarded.known else None,
     }
 
 
@@ -187,8 +189,8 @@ def get_dashboard(start: dt.date, end: dt.date, db: DB) -> schemas.DashboardOut:
         current=period_totals(totals),
         previous=previous,
         stock_units=sum(row.stock for row in rows),
-        stock_value=round(sum(row.stock * row.price for row in rows), 2),
-        stock_cost=round(sum(row.stock * row.cost for row in costed), 2) if costed or not stocked else None,
+        stock_value=round(sum(row.stock * row.price for row in rows)),
+        stock_cost=round(sum(row.stock * row.cost for row in costed)) if costed or not stocked else None,
         stock_without_cost=len(stocked) - len(costed),
         products=rows,
         sold_by_size=sold_by_size,

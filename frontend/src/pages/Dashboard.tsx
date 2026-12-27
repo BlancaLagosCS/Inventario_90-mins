@@ -12,8 +12,8 @@ const PERIODS = [7, 30, 90]
 const TOP = 10
 const plural = (n: number, one: string, many: string) => `${number(n)} ${n === 1 ? one : many}`
 const moneyOrDash = (value: number | null) => (value === null ? '—' : money(value))
-const margin = (p: { profit: number | null; costed_income: number }) =>
-  p.profit === null || p.costed_income === 0 ? null : p.profit / p.costed_income
+const margin = (p: { profit: number | null; net_income: number }) =>
+  p.profit === null || p.net_income === 0 ? null : p.profit / p.net_income
 const withoutCost = (n: number) => (n === 1 ? '1 producto sin costo no está incluido' : `${number(n)} productos sin costo no están incluidos`)
 
 function Card({ title, note, className = '', children }: { title: string; note?: string; className?: string; children: ReactNode }) {
@@ -173,7 +173,7 @@ function Ranking({ products }: { products: ProductStats[] }) {
   }
 
   return (
-    <Card title="Ranking de productos" note="Elige una columna para ordenar. La ganancia es el precio de venta menos el costo de compra." className="lg:col-span-2">
+    <Card title="Ranking de productos" note="Elige una columna para ordenar. Precio e ingresos incluyen IVA. Costo, ganancia y margen son sin IVA." className="lg:col-span-2">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="border-b border-line text-muted">
@@ -222,12 +222,12 @@ function Sections({ data, start, end }: { data: DashboardData; start: string; en
   return (
     <>
       <div className="mb-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Stat label="Ingresos por ventas" value={money(current.income)} now={current.income} before={previous?.income} />
-        <Stat label="Ganancia" value={moneyOrDash(current.profit)} extra={currentMargin === null ? undefined : `Margen: ${percent(currentMargin, 1)}`} now={current.profit ?? undefined} before={previous?.profit ?? undefined} note={profitNote} />
+        <Stat label="Ingresos por ventas" value={money(current.income)} extra="IVA incluido" now={current.income} before={previous?.income} />
+        <Stat label="Ganancia sin IVA" value={moneyOrDash(current.profit)} extra={currentMargin === null ? undefined : `Margen sin IVA: ${percent(currentMargin, 1)}`} now={current.profit ?? undefined} before={previous?.profit ?? undefined} note={profitNote} />
         <Stat label="Unidades vendidas" value={number(current.sold)} now={current.sold} before={previous?.sold} />
         <Stat label="Unidades descartadas" value={number(current.discarded)} now={current.discarded} before={previous?.discarded} upIsGood={false} />
-        <Stat label="Costo de lo descartado" value={moneyOrDash(current.discarded_cost)} now={current.discarded_cost ?? undefined} before={previous?.discarded_cost ?? undefined} upIsGood={false} note={lossNote} />
-        <Stat label="Costo del stock actual" value={moneyOrDash(data.stock_cost)} extra={`Valor de venta: ${money(data.stock_value)}`} note={data.stock_without_cost ? `${withoutCost(data.stock_without_cost)} en el costo` : `${plural(data.stock_units, 'unidad', 'unidades')} hoy`} />
+        <Stat label="Costo de lo descartado, sin IVA" value={moneyOrDash(current.discarded_cost)} now={current.discarded_cost ?? undefined} before={previous?.discarded_cost ?? undefined} upIsGood={false} note={lossNote} />
+        <Stat label="Costo del stock actual, sin IVA" value={moneyOrDash(data.stock_cost)} extra={`Valor de venta con IVA: ${money(data.stock_value)}`} note={data.stock_without_cost ? `${withoutCost(data.stock_without_cost)} en el costo` : `${plural(data.stock_units, 'unidad', 'unidades')} hoy`} />
       </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -273,7 +273,7 @@ function Sections({ data, start, end }: { data: DashboardData; start: string; en
                   <li key={p.id} className="py-2.5 first:pt-0">
                     <ProductName product={p} />
                     <p className="ml-6 text-muted">
-                      {plural(p.stock, 'unidad', 'unidades')}, {p.cost === null ? 'sin costo' : `${money(p.stock * p.cost)} al costo`}. {p.last_sale ? `Última venta: ${showDate(p.last_sale)}` : 'Nunca se ha vendido'}
+                      {plural(p.stock, 'unidad', 'unidades')}, {p.cost === null ? 'sin costo' : `${money(p.stock * p.cost)} al costo sin IVA`}. {p.last_sale ? `Última venta: ${showDate(p.last_sale)}` : 'Nunca se ha vendido'}
                     </p>
                   </li>
                 ))}
@@ -313,7 +313,8 @@ export default function Dashboard() {
 
   return (
     <>
-      <h1 className="mb-6 text-3xl text-brand-dark">Panel</h1>
+      <h1 className="text-3xl text-brand-dark">Panel</h1>
+      <p className="mt-1 mb-6 text-muted">Montos en pesos chilenos (CLP). La ganancia y el margen descuentan el 19% de IVA del precio de venta.</p>
       <div className="mb-6 flex flex-wrap items-end gap-4">
         <div role="group" aria-label="Período" className="flex flex-wrap gap-1 rounded-md border border-line bg-white p-1">
           {PERIODS.map((n) => (
